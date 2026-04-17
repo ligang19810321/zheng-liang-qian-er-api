@@ -1,3 +1,6 @@
 const { startServer } = require("./src/server");
 
-startServer();
+startServer().catch((error) => {
+  console.error("Application bootstrap failed:", error.message);
+  process.exit(1);
+});
