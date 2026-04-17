@@ -1,5 +1,5 @@
 const express = require("express");
-const { createPool } = require("./config/db");
+const { createPool, baseConfig, dbName } = require("./config/db");
 const { recommendSidejobs } = require("./services/recommendationService");
 const { getPlanTemplate, buildAdvice } = require("./services/planService");
 
@@ -277,17 +277,46 @@ function createApp(pool) {
   return app;
 }
 
-function startServer() {
+async function startServer() {
   const pool = createPool(true);
   const app = createApp(pool);
   const port = Number(process.env.PORT || process.env.WX_CLOUDRUN_PORT || 3000);
-  app.listen(port, () => {
-    console.log(`zheng-liang-qian-er backend running at http://0.0.0.0:${port}`);
+
+  await pool.query("SELECT 1 AS alive");
+
+  return new Promise((resolve, reject) => {
+    const server = app.listen(port, () => {
+      console.log(`zheng-liang-qian-er backend running at http://0.0.0.0:${port}`);
+      resolve(server);
+    });
+
+    server.on("error", (error) => {
+      pool.end().catch(() => {});
+      reject(error);
+    });
   });
 }
 
 if (require.main === module) {
-  startServer();
+  startServer().catch((error) => {
+    const isAuthError = error && (error.code === "ER_ACCESS_DENIED_ERROR" || error.name === "SequelizeAccessDeniedError");
+
+    if (isAuthError) {
+      console.error(
+        [
+          "Database connection failed: access denied.",
+          `host=${baseConfig.host}`,
+          `user=${baseConfig.user}`,
+          `database=${dbName}`,
+          "Check DB_HOST/DB_PORT/DB_USER/DB_PASSWORD, and make sure this cloud service IP is allowed by MySQL."
+        ].join(" ")
+      );
+    } else {
+      console.error("Server bootstrap failed:", error.message);
+    }
+
+    process.exit(1);
+  });
 }
 
 module.exports = {

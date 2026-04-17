@@ -1,16 +1,33 @@
 const mysql = require("mysql2/promise");
 
 const dbName = process.env.DB_NAME || "steady_sidejob";
+const isProduction = process.env.NODE_ENV === "production";
+
+function pickEnv(name, fallback) {
+  const value = process.env[name];
+  return value === undefined || value === null || value === "" ? fallback : value;
+}
+
+function ensureRequiredConfig() {
+  const required = ["DB_HOST", "DB_USER", "DB_PASSWORD"];
+  const missing = required.filter((name) => !process.env[name]);
+
+  if (isProduction && missing.length) {
+    throw new Error(`Missing required database env vars: ${missing.join(", ")}`);
+  }
+}
 
 const baseConfig = {
-  host: process.env.DB_HOST || "127.0.0.1",
-  port: Number(process.env.DB_PORT || 3306),
-  user: process.env.DB_USER || "root",
-  password: process.env.DB_PASSWORD || "Ufsoft123",
+  host: pickEnv("DB_HOST", "127.0.0.1"),
+  port: Number(pickEnv("DB_PORT", 3306)),
+  user: pickEnv("DB_USER", "root"),
+  password: pickEnv("DB_PASSWORD", isProduction ? undefined : "Ufsoft123"),
   charset: "utf8mb4"
 };
 
 function createPool(withDatabase = true) {
+  ensureRequiredConfig();
+
   return mysql.createPool({
     ...baseConfig,
     database: withDatabase ? dbName : undefined,
@@ -22,5 +39,6 @@ function createPool(withDatabase = true) {
 module.exports = {
   baseConfig,
   dbName,
-  createPool
+  createPool,
+  ensureRequiredConfig
 };

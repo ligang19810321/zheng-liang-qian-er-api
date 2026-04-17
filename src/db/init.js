@@ -1,10 +1,12 @@
 const fs = require("fs");
 const path = require("path");
 const mysql = require("mysql2/promise");
-const { baseConfig } = require("../config/db");
+const { baseConfig, dbName, ensureRequiredConfig } = require("../config/db");
 const { sidejobs } = require("../data/sidejobs");
 
 async function run() {
+  ensureRequiredConfig();
+
   const schemaPath = path.join(__dirname, "schema.sql");
   const schemaSql = fs.readFileSync(schemaPath, "utf8");
   const statements = schemaSql
@@ -19,7 +21,7 @@ async function run() {
       await connection.query(statement);
     }
 
-    await connection.query("USE steady_sidejob");
+    await connection.query(`USE \`${dbName}\``);
 
     for (const item of sidejobs) {
       await connection.query(
@@ -45,7 +47,7 @@ async function run() {
       );
     }
 
-    console.log(`Database steady_sidejob initialized successfully with ${sidejobs.length} sidejobs.`);
+    console.log(`Database ${dbName} initialized successfully with ${sidejobs.length} sidejobs.`);
   } finally {
     await connection.end();
   }
