@@ -23,7 +23,7 @@ function ensureRequiredConfig() {
 }
 
 const baseConfig = {
-  host: pickEnv("DB_HOST", mysqlHostFromAddress || "127.0.0.1"),
+  host: pickEnv("DB_HOST", mysqlHostFromAddress || "10.35.104.83"),
   port: Number(pickEnv("DB_PORT", mysqlPortFromAddress || 3306)),
   user: pickEnv("DB_USER", process.env.MYSQL_USERNAME || "root"),
   password: pickEnv("DB_PASSWORD", process.env.MYSQL_PASSWORD || (isProduction ? undefined : "Ufsoft123")),
